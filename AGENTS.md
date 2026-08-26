@@ -14,8 +14,12 @@ boolean toggles in `defaults/main.yml` (`server_adjust_limits`, `server_set_sysc
 `server_set_udev_rules`, `hosts_file_included`, and so on). `meta/main.yml` declares four
 Galaxy dependencies — `nexcess.firewall`, `nexcess.repo-epel`, `nexcess.repo-remi`, and
 `nexcess.kernelcare` — each pulled in only `when` its matching `*_included` variable is
-true, so a consuming playbook opts into each piece rather than getting all of them by
-default. `defaults/main.yml` and `vars/main.yml` also hold variables this role's own tasks
+true. This reads as opt-in, but `defaults/main.yml` defaults three of the four toggles to
+true (`epel_included`, `remi_included`, `firewall_included` — only `hosts_file_included`
+is unrelated to a dependency); only `kernelcare_included` defaults false, and it's also
+gated on `nex_env_target != "vagrant"`. A consuming playbook gets EPEL, Remi, and the
+firewall role by default unless it explicitly opts out. `defaults/main.yml` and
+`vars/main.yml` also hold variables this role's own tasks
 never read — `ntp_*` and the `firewall_v4_default_rules`/`firewall_v6_default_rules`
 tables — because they're the shared configuration surface for the `nexcess.ntp` and
 `nexcess.firewall` roles a playbook runs alongside this one; treat this role's variable
@@ -80,10 +84,12 @@ ansible-lint .
   2.3 or greater" instead. Neither file has been updated to match the other — treat 2.3 as
   the practical floor unless you've confirmed 2.0 actually works.
 - Every dependency in `meta/main.yml` is conditional on a variable a consuming playbook
-  sets (`firewall_included`, `epel_included`, `remi_included`, `kernelcare_included`).
-  Adding a new conditional dependency means adding both the `meta/main.yml` entry and its
-  `*_included` default in `defaults/main.yml` — one without the other leaves the toggle
-  silently inert.
+  sets (`firewall_included`, `epel_included`, `remi_included`, `kernelcare_included`), but
+  don't read "conditional" as "off by default" — `epel_included`, `remi_included`, and
+  `firewall_included` all default to `true` in `defaults/main.yml`; only
+  `kernelcare_included` defaults `false`. Adding a new conditional dependency means adding
+  both the `meta/main.yml` entry and its `*_included` default in `defaults/main.yml` — one
+  without the other leaves the toggle silently inert.
 
 ## See also
 
